@@ -51,3 +51,37 @@ output "main_vpc_route_table_propagated_gateways" {
   description = "IDs of any Virtual Private Gateways whose routes were propagated to the main VPC route table"
   value       = aws_route_table.main_vpc_route_table.propagating_vgws
 }
+
+## EC2 Outputs ##
+
+# Output the ARNs of all instances
+output "main_vpc_web_server_arn" {
+  description = "ARN of the main-vpc-web-server EC2 instance"
+  value       = aws_instance.main_vpc_instances["main-vpc-web-server"].arn
+}
+
+output "main_vpc_database_arn" {
+  description = "ARN of the main-vpc-database EC2 instance"
+  value       = aws_instance.main_vpc_instances["main-vpc-database"].arn
+}
+
+output "main_vpc_business_logic_arn" {
+  description = "ARN of the main-vpc-business-logic EC2 instance"
+  value       = aws_instance.main_vpc_instances["main-vpc-business-logic"].arn
+}
+
+# Output the security groups of all instances
+output "main_vpc_web_server_secgroups" {
+  description = "Security group(s) of the main-vpc-web-server EC2 instance"
+  value       = aws_instance.main_vpc_instances["main-vpc-web-server"].security_groups
+}
+
+output "main_vpc_database_secgroups" {
+  description = "Security group(s) of the main-vpc-database EC2 instance"
+  value       = aws_instance.main_vpc_instances["main-vpc-database"].security_groups
+}
+
+output "main_vpc_business_logic_secgroups" {
+  description = "Security group(s) of the main-vpc-business-logic EC2 instance"
+  value       = aws_instance.main_vpc_instances["main-vpc-business-logic"].security_groups
+}
