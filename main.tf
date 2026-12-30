@@ -35,11 +35,6 @@ resource "aws_route_table_association" "main_vpc_route_table_association" {
   route_table_id = aws_route_table.main_vpc_route_table.id
 }
 
-# Fetch latest Amazon Linux AMI to use for the VPC's EC2 instances
-data "aws_ssm_parameter" "amazon_linux_2023" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
-}
-
 # Create multiple EC2 instances for the VPC, using for_each to iterate over a map
 resource "aws_instance" "main_vpc_instances" {
   for_each = var.ec2_instances
