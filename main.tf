@@ -53,3 +53,36 @@ resource "aws_instance" "main_vpc_instances" {
     Name = each.key
   }
 }
+
+# Create a security group for the VPC
+resource "aws_security_group" "main_vpc_security_group" {
+  name        = "main-vpc-sg"
+  description = "Security group for the main VPC"
+  vpc_id      = aws_vpc.main_vpc.id
+
+  tags = {
+    Name = "main-vpc-sg"
+  }
+}
+
+# Create ingress rule for the VPC's security group: Allow all TCP from the VPC's own IP range
+resource "aws_vpc_security_group_ingress_rule" "main_vpc_sg_inbound_rule" {
+  security_group_id = aws_security_group.main_vpc_security_group.id
+
+  cidr_ipv4   = aws_vpc.main_vpc.cidr_block
+  ip_protocol = "tcp"
+  from_port   = 0
+  to_port     = 65535
+  description = "Allow TCP from addresses within the VPC"
+}
+
+# Create egress rule for the VPC's security group: Allow all TCP to the VPC's own IP range
+resource "aws_vpc_security_group_egress_rule" "main_vpc_sg_outbound_rule" {
+  security_group_id = aws_security_group.main_vpc_security_group.id
+
+  cidr_ipv4   = aws_vpc.main_vpc.cidr_block
+  ip_protocol = "tcp"
+  from_port   = 0
+  to_port     = 65535
+  description = "Allow TCP to all addresses within the VPC"
+}
