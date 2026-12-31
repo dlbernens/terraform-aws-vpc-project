@@ -46,6 +46,8 @@ resource "aws_instance" "main_vpc_instances" {
   subnet_id                   = aws_subnet.main_vpc_subnet.id
   associate_public_ip_address = false # Keep the instances private, at least for now
 
+  user_data = file("${path.module}/user_data.sh") # On first boot, update packages and install tree
+
   tags = merge(local.common_tags, {
     Name = each.key
   })
