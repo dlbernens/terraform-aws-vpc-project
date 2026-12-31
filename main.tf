@@ -15,6 +15,8 @@ resource "aws_subnet" "main_vpc_subnet" {
 
   cidr_block = cidrsubnet(var.main_vpc_cidr, 8, 1) # 10.0.1.0/24; Second subnet in the range
 
+  map_public_ip_on_launch = true # For public Internet connectivity
+
   tags = merge(local.common_tags, {
     Name = "main-vpc-subnet"
   })
@@ -71,13 +73,27 @@ resource "aws_vpc_security_group_ingress_rule" "main_vpc_sg_inbound_rule" {
   description = "Allow TCP from addresses within the VPC"
 }
 
-# Create egress rule for the VPC's security group: Allow all TCP to the VPC's own IP range
+# Create egress rule for the VPC's security group: Allow all outbound IPv4 traffic; VPC-internal and Internet-bound
 resource "aws_vpc_security_group_egress_rule" "main_vpc_sg_outbound_rule" {
   security_group_id = aws_security_group.main_vpc_security_group.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "-1"
 
-  cidr_ipv4   = aws_vpc.main_vpc.cidr_block
-  ip_protocol = "tcp"
-  from_port   = 0
-  to_port     = 65535
-  description = "Allow TCP to all addresses within the VPC"
+  description = "Allow all outbound IPv4 traffic; VPC-internal and Internet-bound"
+}
+
+# Create internet gateway for the VPC to provide public Internet connectivity
+resource "aws_internet_gateway" "main_vpc_igw" {
+  vpc_id = aws_vpc.main_vpc.id
+
+  tags = merge(local.common_tags, {
+    Name = "main-vpc-igw"
+  })
+}
+
+# Create default route for Internet-bound traffic
+resource "aws_route" "main_vpc_default_route" {
+  route_table_id         = aws_route_table.main_vpc_route_table.id
+  destination_cidr_block = "0.0.0.0/0"
+  gateway_id             = aws_internet_gateway.main_vpc_igw.id
 }
