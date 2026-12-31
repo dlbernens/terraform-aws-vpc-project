@@ -4,9 +4,9 @@ resource "aws_vpc" "main_vpc" {
   enable_dns_support   = true # Enable DNS resolution for main_vpc thru AWS's resolver
   enable_dns_hostnames = true # Any EC2 instances added to the VPC will receive DNS hostnames
 
-  tags = {
+  tags = merge(local.common_tags, {
     Name = "main-vpc"
-  }
+  })
 }
 
 # Create a subnet for the VPC
@@ -15,18 +15,18 @@ resource "aws_subnet" "main_vpc_subnet" {
 
   cidr_block = cidrsubnet(var.main_vpc_cidr, 8, 1) # 10.0.1.0/24; Second subnet in the range
 
-  tags = {
+  tags = merge(local.common_tags, {
     Name = "main-vpc-subnet"
-  }
+  })
 }
 
 # Create a route table for the VPC
 resource "aws_route_table" "main_vpc_route_table" {
   vpc_id = aws_vpc.main_vpc.id
 
-  tags = {
+  tags = merge(local.common_tags, {
     Name = "main-vpc-route-table"
-  }
+  })
 }
 
 # Connect the subnet to the route table
@@ -44,9 +44,9 @@ resource "aws_instance" "main_vpc_instances" {
   subnet_id                   = aws_subnet.main_vpc_subnet.id
   associate_public_ip_address = false # Keep the instances private, at least for now
 
-  tags = {
+  tags = merge(local.common_tags, {
     Name = each.key
-  }
+  })
 }
 
 # Create a security group for the VPC
@@ -55,9 +55,9 @@ resource "aws_security_group" "main_vpc_security_group" {
   description = "Security group for the main VPC"
   vpc_id      = aws_vpc.main_vpc.id
 
-  tags = {
+  tags = merge(local.common_tags, {
     Name = "main-vpc-sg"
-  }
+  })
 }
 
 # Create ingress rule for the VPC's security group: Allow all TCP from the VPC's own IP range
