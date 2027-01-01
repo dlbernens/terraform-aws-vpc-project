@@ -125,3 +125,76 @@ resource "aws_route_table_association" "name" {
   subnet_id      = aws_subnet.main_vpc_secondary_subnet.id
   route_table_id = aws_route_table.main_vpc_route_table.id
 }
+
+# Create CloudWatch Logs group to store flow logs from the VPC
+resource "aws_cloudwatch_log_group" "main_vpc_flow_logs" {
+  name              = "/aws/vpc/${aws_vpc.main_vpc.id}/flow-logs"
+  retention_in_days = 7
+
+  tags = merge(local.common_tags, {
+    Name = "main-vpc-flow-logs"
+  })
+}
+
+# Create IAM role for the Flow Logs service to assume
+resource "aws_iam_role" "main_vpc_flow_logs_role" {
+  name = "main-vpc-flow-logs-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "vpc-flow-logs.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  tags = merge(local.common_tags, {
+    Name = "main-vpc-flow-logs-role"
+  })
+}
+
+# Create IAM policy for the main VPC flow logs IAM role
+resource "aws_iam_role_policy" "main_vpc_flow_logs_policy" {
+  name = "main-vpc-flow-logs-role-policy"
+  role = aws_iam_role.main_vpc_flow_logs_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams",
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# Create the flow log for the VPC
+resource "aws_flow_log" "main_vpc_flow_log" {
+  vpc_id               = aws_vpc.main_vpc.id
+  traffic_type         = "ALL" # This can be made more specific later on
+  log_destination_type = "cloud-watch-logs"
+  log_destination      = aws_cloudwatch_log_group.main_vpc_flow_logs.arn
+  iam_role_arn         = aws_iam_role.main_vpc_flow_logs_role.arn
+
+  # Tell Terraform the IAM role policy must be created first
+  depends_on = [
+    aws_iam_role_policy.main_vpc_flow_logs_policy,
+  ]
+
+  tags = merge(local.common_tags, {
+    Name = "main-vpc-flow-log"
+  })
+}
