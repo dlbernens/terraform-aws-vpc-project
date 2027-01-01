@@ -17,6 +17,8 @@ resource "aws_subnet" "main_vpc_subnet" {
 
   map_public_ip_on_launch = true # For public Internet connectivity
 
+  availability_zone = data.aws_availability_zones.current_region_azs.names[0]
+
   tags = merge(local.common_tags, {
     Name = "main-vpc-subnet"
   })
@@ -98,4 +100,23 @@ resource "aws_route" "main_vpc_default_route" {
   route_table_id         = aws_route_table.main_vpc_route_table.id
   destination_cidr_block = "0.0.0.0/0"
   gateway_id             = aws_internet_gateway.main_vpc_igw.id
+}
+
+# Create second subnet in a different availability zone
+resource "aws_subnet" "main_vpc_secondary_subnet" {
+  vpc_id = aws_vpc.main_vpc.id
+
+  availability_zone       = data.aws_availability_zones.current_region_azs.names[1]
+  cidr_block              = cidrsubnet(var.main_vpc_cidr, 8, 2) # 10.0.2.0/24; Third subnet in the range
+  map_public_ip_on_launch = true
+
+  tags = merge(local.common_tags, {
+    Name = "main-vpc-secondary-subnet"
+  })
+}
+
+# Connect the secondary subnet to the existing route table
+resource "aws_route_table_association" "name" {
+  subnet_id      = aws_subnet.main_vpc_secondary_subnet.id
+  route_table_id = aws_route_table.main_vpc_route_table.id
 }
