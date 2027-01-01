@@ -46,9 +46,14 @@ resource "aws_instance" "main_vpc_instances" {
   ami                         = data.aws_ssm_parameter.amazon_linux_2023.value
   instance_type               = each.value # All t2.micro
   subnet_id                   = aws_subnet.main_vpc_subnet.id
-  associate_public_ip_address = false # Keep the instances private, at least for now
+  associate_public_ip_address = true
 
   user_data = file("${path.module}/user_data.sh") # On first boot, update packages and install tree
+
+  metadata_options {
+    http_endpoint = "enabled"  # Enable IMDSv2 on the instances
+    http_tokens   = "required" # Make the metadata service available on the instances for IMDSv2
+  }
 
   tags = merge(local.common_tags, {
     Name = each.key
